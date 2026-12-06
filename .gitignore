@@ -1,0 +1,5 @@
+# Check results live on the status-data branch, not on main
+site/data/
+
+node_modules/
+.DS_Store

@@ -1,0 +1,11 @@
+{
+  "name": "service-tracker",
+  "private": true,
+  "type": "module",
+  "description": "A status page that checks your services every 15 minutes and keeps 90 days of uptime.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node scripts/check.mjs site/data",
+    "preview": "npx --yes serve site"
+  }
+}

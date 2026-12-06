@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service status</title>
+  <meta name="description" content="Live status and 90-day uptime for the services I depend on.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%232E7D5B'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <p class="site-name" id="site-name">Service status</p>
+      <h1 class="verdict" id="verdict" aria-live="polite">Checking services…</h1>
+      <p class="checked" id="checked"></p>
+    </header>
+
+    <section aria-labelledby="services-heading">
+      <h2 class="visually-hidden" id="services-heading">Services</h2>
+      <ol class="services" id="services"></ol>
+    </section>
+
+    <footer class="footer">
+      <dl class="legend" aria-label="Legend">
+        <div><dt><span class="swatch up"></span>Up</dt><dd>every check passed that day</dd></div>
+        <div><dt><span class="swatch slow"></span>Slow</dt><dd>answered, but slowly</dd></div>
+        <div><dt><span class="swatch down"></span>Down</dt><dd>at least one check failed</dd></div>
+        <div><dt><span class="swatch none"></span>No data</dt><dd>not tracked yet</dd></div>
+      </dl>
+      <p>Each service is checked every 15 minutes by a scheduled GitHub Action. To track another service, add it to <code>services.json</code>.</p>
+    </footer>
+  </main>
+
+  <template id="service-row">
+    <li class="service">
+      <div class="service-head">
+        <div>
+          <h3 class="service-name"></h3>
+          <a class="service-url"></a>
+        </div>
+        <p class="service-now"><span class="dot"></span><span class="state"></span><span class="ms"></span></p>
+      </div>
+      <div class="strip" role="img"></div>
+      <p class="service-foot"><span class="range"><span class="wide">90</span><span class="narrow">45</span> days ago</span><span class="uptime"></span><span class="range">Today</span></p>
+    </li>
+  </template>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

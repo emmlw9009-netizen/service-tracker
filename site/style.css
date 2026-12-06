@@ -1,0 +1,201 @@
+:root {
+  --paper: #eef1f4;
+  --ink: #1c2633;
+  --muted: #5f6b7a;
+  --rule: #d3d9e0;
+  --up: #2e7d5b;
+  --slow: #b07d12;
+  --down: #b3362b;
+  --none: #d3d9e0;
+  --focus: #1f5fbf;
+
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-4: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { margin: 0; }
+
+.page {
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 5rem) clamp(1.25rem, 4vw, 2.5rem) 4rem;
+}
+
+/* Masthead: the verdict sentence is the page's one loud element. */
+.masthead { margin-bottom: clamp(2.5rem, 6vw, 4.5rem); }
+
+.site-name {
+  margin: 0 0 1.5rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.verdict {
+  margin: 0;
+  max-width: 18ch;
+  font-size: var(--step-4);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.verdict[data-state="up"] { color: var(--up); }
+.verdict[data-state="slow"] { color: var(--slow); }
+.verdict[data-state="down"] { color: var(--down); }
+
+.checked {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+}
+
+/* Services */
+.services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.service {
+  padding: 1.5rem 0 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.service-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.875rem;
+}
+
+.service-name {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.service-url {
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.service-url:hover { color: var(--ink); text-decoration: underline; }
+
+.service-now {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.service-now .ms { color: var(--muted); font-weight: 400; }
+.service-now .dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: currentColor;
+  align-self: center;
+}
+.service[data-state="up"] .service-now { color: var(--up); }
+.service[data-state="slow"] .service-now { color: var(--slow); }
+.service[data-state="down"] .service-now { color: var(--down); }
+
+/* The 90-day strip: thin vertical tallies, one per day. */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(90, 1fr);
+  gap: 2px;
+  height: 2.25rem;
+}
+.strip span {
+  border-radius: 1px;
+  background: var(--none);
+}
+.strip .up { background: var(--up); }
+.strip .slow { background: var(--slow); }
+.strip .down { background: var(--down); }
+
+.service-foot {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.service-foot .uptime { color: var(--ink); font-weight: 500; }
+
+.narrow { display: none; }
+@media (max-width: 34rem) { .narrow { display: inline; } }
+
+/* Footer */
+.footer {
+  margin-top: 3rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  max-width: 44rem;
+}
+.footer p { margin: 1.5rem 0 0; }
+.footer code {
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+.legend dt { color: var(--ink); font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+.legend dd { margin: 0.125rem 0 0; }
+.swatch { width: 0.375rem; height: 1rem; border-radius: 1px; background: var(--none); }
+.swatch.up { background: var(--up); }
+.swatch.slow { background: var(--slow); }
+.swatch.down { background: var(--down); }
+
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* One orchestrated moment: the strips fill in left to right on load. */
+@media (prefers-reduced-motion: no-preference) {
+  .strip span { animation: rise 500ms cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i) * 4ms); transform-origin: bottom; }
+  @keyframes rise { from { transform: scaleY(0.15); opacity: 0; } }
+}
+
+@media (max-width: 34rem) {
+  .strip { grid-template-columns: repeat(45, 1fr); }
+  .strip span:nth-child(-n + 45) { display: none; }
+  .wide { display: none; }
+  .service-head { flex-direction: column; gap: 0.5rem; }
+}
