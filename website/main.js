@@ -1,58 +1,54 @@
 (() => {
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Nav: solid after the hero, mobile menu ───────────────────── */
-  const nav = $("#nav"), toggle = $("#nav-toggle"), links = $("#nav-links");
-  const callbar = $(".callbar");
-  let overWindow = false;
+  /* Nav and mobile call bar */
+  const nav = $("#nav"), toggle = $("#nav-toggle"), links = $("#nav-links"), callbar = $(".callbar");
+  let overPane = false;
   const onScroll = () => {
-    const y = scrollY;
-    nav.classList.toggle("is-solid", y > 40);
-    callbar.classList.toggle("is-shown", y > innerHeight * 0.8 && !overWindow);
+    nav.classList.toggle("is-solid", scrollY > 40);
+    callbar.classList.toggle("is-shown", scrollY > innerHeight * 0.7 && !overPane);
   };
-  // keep the call bar out of the way while someone is wiping the window
-  new IntersectionObserver(([en]) => { overWindow = en.isIntersecting; onScroll(); }, { rootMargin: "-10% 0px" }).observe($("#window-pane"));
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
-  const setMenu = (open) => {
-    toggle.setAttribute("aria-expanded", String(open));
-    nav.classList.toggle("is-open", open);
-  };
+  const setMenu = (open) => { toggle.setAttribute("aria-expanded", String(open)); nav.classList.toggle("is-open", open); };
   toggle.addEventListener("click", () => setMenu(toggle.getAttribute("aria-expanded") !== "true"));
   links.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("is-open")) { setMenu(false); toggle.focus(); } });
 
-  /* Hero video: honour reduced motion, offer a pause button ─── */
+  /* Hero video */
   const video = $("#hero-video"), pauseBtn = $("#hero-pause"), pauseLabel = $("#hero-pause-label");
   const setPaused = (p) => {
-    p ? video.pause() : video.play().catch(() => {});
+    if (p) video.pause(); else video.play().catch(() => {});
     pauseBtn.setAttribute("aria-pressed", String(p));
     pauseLabel.textContent = p ? "Play background video" : "Pause background video";
   };
   if (reduceMotion) { video.removeAttribute("autoplay"); setPaused(true); }
   pauseBtn.addEventListener("click", () => setPaused(!video.paused));
 
-  /* Scroll reveal ────────────────────────────────────────────── */
-  const revealEls = $$(".sq__head, .services__grid > *, .lights__copy, .house, .steps li, .reviews__score, .reviews__quotes, .quote-sec__info, .form");
-  revealEls.forEach((el) => el.classList.add("reveal"));
-  const ro = new IntersectionObserver((entries) => entries.forEach((en) => {
-    if (en.isIntersecting) { en.target.classList.add("is-in"); ro.unobserve(en.target); }
-  }), { rootMargin: "0px 0px -10% 0px" });
-  revealEls.forEach((el) => ro.observe(el));
+  /* Scroll reveal */
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+      if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
+    }), { rootMargin: "0px 0px -8% 0px" });
+    $$(".sec__head, .bento > *, .sq__copy, .pane, .how figure, .lights__copy, .lights__pair, .work li, .area > *, .est__grid > *")
+      .forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+  }
 
-  /* Squeegee reveal ──────────────────────────────────────────── */
-  const win = $("#window-pane"), glass = $(".window__glass", win);
-  const grime = $("#grime"), drips = $("#drips"), tool = $("#squeegee-tool");
+  /* Squeegee reveal */
+  const pane = $("#pane"), glass = $("#glass"), grime = $("#grime"), drips = $("#drips"), tool = $("#tool");
   const gx = grime.getContext("2d"), dx = drips.getContext("2d");
-  const bar = $("#sq-bar"), status = $("#sq-status"), autoBtn = $("#sq-auto");
-  const sample = document.createElement("canvas"); sample.width = 60; sample.height = 40;
+  const bar = $("#sq-bar"), status = $("#sq-status"), autoBtn = $("#sq-auto"), bookBtn = $("#sq-book");
+  const SW = 48, SH = 64, sample = document.createElement("canvas"); sample.width = SW; sample.height = SH;
   const sx = sample.getContext("2d", { willReadFrequently: true });
-  let W = 0, H = 0, dpr = 1, clean = false, cleared = 0, lastCheck = 0;
-  let drag = null, angle = 0, dropsList = [], dripRaf = 0;
+  const GOAL = 0.6, FILM = 0.9;
+  let W = 0, H = 0, dpr = 1, clean = false, cleared = 0, lastCheck = 0, drag = null, angle = 0, drops = [], raf = 0;
+
+  const half = () => Math.max(46, Math.min(80, W * 0.16));
+  // the drawn blade spans 208 of the svg's 220 units, its rubber edge sits at y 32.5 of 150
+  function sizeTool() { tool.style.width = (half() * 2 * 220 / 208) + "px"; tool.style.transformOrigin = "50% 21.7%"; }
 
   function paintGrime() {
-    // keep whatever has been wiped so far, scaled to the new size
     let prev = null;
     if (grime.width && cleared > 0) {
       prev = document.createElement("canvas"); prev.width = grime.width; prev.height = grime.height;
@@ -63,271 +59,185 @@
     for (const c of [grime, drips]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     gx.setTransform(dpr, 0, 0, dpr, 0, 0); dx.setTransform(dpr, 0, 0, dpr, 0, 0);
     gx.globalCompositeOperation = "source-over";
-    // milky film
-    const film = gx.createLinearGradient(0, 0, W, H);
-    film.addColorStop(0, "rgba(205,214,220,0.97)"); film.addColorStop(0.5, "rgba(190,199,204,0.96)"); film.addColorStop(1, "rgba(176,184,188,0.97)");
+    // a grey-brown film of road dust and pollen
+    const film = gx.createLinearGradient(0, 0, 0, H);
+    film.addColorStop(0, `rgba(170,166,154,${FILM})`); film.addColorStop(1, `rgba(142,136,122,${FILM})`);
     gx.fillStyle = film; gx.fillRect(0, 0, W, H);
-    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    // dust and grit
-    for (let i = 0; i < W * H / 90; i++) {
-      gx.fillStyle = rnd() < 0.5 ? `rgba(120,108,92,${rnd() * 0.25})` : `rgba(255,255,255,${rnd() * 0.25})`;
-      gx.fillRect(rnd() * W, rnd() * H, rnd() * 2 + 0.5, rnd() * 2 + 0.5);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 40; i++) {
+      const x = rnd() * W, y = rnd() * H, r = 30 + rnd() * 110, light = rnd() < 0.5;
+      const g = gx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, light ? "rgba(214,210,198,0.3)" : "rgba(98,90,76,0.22)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      gx.fillStyle = g; gx.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    // hard-water spots
-    for (let i = 0; i < W * H / 5200; i++) {
-      const x = rnd() * W, y = rnd() * H, rad = rnd() * rnd() * 6 + 1.5;
-      gx.strokeStyle = `rgba(255,255,255,${0.12 + rnd() * 0.22})`; gx.lineWidth = 1;
-      gx.beginPath(); gx.arc(x, y, rad, 0, 7); gx.stroke();
-      gx.fillStyle = "rgba(150,140,125,0.12)"; gx.fill();
+    for (let i = 0; i < W * H / 70; i++) {
+      gx.fillStyle = rnd() < 0.6 ? `rgba(80,70,58,${rnd() * 0.35})` : `rgba(240,236,226,${rnd() * 0.3})`;
+      gx.fillRect(rnd() * W, rnd() * H, rnd() * 1.8 + 0.4, rnd() * 1.8 + 0.4);
     }
-    // rain streaks of dirt running down
-    for (let i = 0; i < W / 18; i++) {
-      const x = rnd() * W, y = rnd() * H * 0.6, len = 40 + rnd() * 160;
+    for (let i = 0; i < W * H / 2600; i++) {
+      const x = rnd() * W, y = rnd() * H, r = rnd() * rnd() * 7 + 1.5;
+      gx.strokeStyle = `rgba(236,232,222,${0.25 + rnd() * 0.3})`; gx.lineWidth = 1;
+      gx.beginPath(); gx.arc(x, y, r, 0, 7); gx.stroke();
+    }
+    for (let i = 0; i < W / 14; i++) {
+      const x = rnd() * W, y = rnd() * H * 0.5, len = 60 + rnd() * 220;
       const g = gx.createLinearGradient(x, y, x, y + len);
-      g.addColorStop(0, "rgba(110,98,84,0)"); g.addColorStop(1, `rgba(110,98,84,${0.12 + rnd() * 0.15})`);
-      gx.strokeStyle = g; gx.lineWidth = 1 + rnd() * 2.5;
+      g.addColorStop(0, "rgba(90,80,66,0)"); g.addColorStop(1, `rgba(90,80,66,${0.18 + rnd() * 0.2})`);
+      gx.strokeStyle = g; gx.lineWidth = 1 + rnd() * 2.2;
       gx.beginPath(); gx.moveTo(x, y); gx.bezierCurveTo(x + 3, y + len * .3, x - 3, y + len * .6, x + rnd() * 4, y + len); gx.stroke();
     }
-    // a finger-drawn smiley in the dust, because someone always does it
-    gx.globalCompositeOperation = "destination-out";
-    gx.strokeStyle = "rgba(0,0,0,0.55)"; gx.lineWidth = 7; gx.lineCap = "round";
-    const fx = W * 0.82, fy = H * 0.24, fr = Math.min(W, H) * 0.07;
-    gx.beginPath(); gx.arc(fx, fy, fr, 0, 7); gx.stroke();
-    gx.beginPath(); gx.arc(fx, fy + fr * 0.1, fr * 0.55, 0.2 * Math.PI, 0.8 * Math.PI); gx.stroke();
-    gx.beginPath(); gx.arc(fx - fr * 0.35, fy - fr * 0.3, 2, 0, 7); gx.arc(fx + fr * 0.35, fy - fr * 0.3, 2, 0, 7); gx.stroke();
     if (prev) {
+      // keep the wipes made so far, scaled to the new size
       gx.globalCompositeOperation = "destination-in";
-      gx.setTransform(1, 0, 0, 1, 0, 0);
-      gx.drawImage(prev, 0, 0, grime.width, grime.height);
-      gx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    } else { cleared = 0; }
+      gx.setTransform(1, 0, 0, 1, 0, 0); gx.drawImage(prev, 0, 0, grime.width, grime.height); gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else cleared = 0;
     gx.globalCompositeOperation = "source-over";
+    sizeTool();
     updateMeter();
   }
 
-  const bladeHalf = () => (W < 640 ? Math.max(48, W * 0.16) : Math.min(90, W * 0.075));
-  const ends = (p, a) => {
-    const L = bladeHalf(), c = Math.cos(a), s = Math.sin(a);
-    return [{ x: p.x - c * L, y: p.y - s * L }, { x: p.x + c * L, y: p.y + s * L }];
-  };
-  const lerpAngle = (a, b, t) => { let d = ((b - a + Math.PI) % (2 * Math.PI)) - Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d * t; };
+  const ends = (p, a) => { const L = half(), c = Math.cos(a), s = Math.sin(a); return [{ x: p.x - c * L, y: p.y - s * L }, { x: p.x + c * L, y: p.y + s * L }]; };
+  const lerpA = (a, b, t) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + d * t; };
 
   function wipe(from, to) {
-    const dxm = to.x - from.x, dym = to.y - from.y, dist = Math.hypot(dxm, dym);
+    const mx = to.x - from.x, my = to.y - from.y, dist = Math.hypot(mx, my);
     if (dist < 0.5) return;
-    // blade sits perpendicular to the direction of travel, like a real pull
-    let target = Math.atan2(dym, dxm) + Math.PI / 2;
-    // the blade has no front or back: pick the equivalent angle closest to the current one
+    // the blade stays across the direction of travel, like a real pull
+    let target = Math.atan2(my, mx) + Math.PI / 2;
     if (Math.cos(target - angle) < 0) target += Math.PI;
-    const steps = Math.ceil(dist / 6);
+    const steps = Math.ceil(dist / 5);
     let prev = from, prevA = angle;
     gx.globalCompositeOperation = "destination-out";
-    gx.fillStyle = "#000";
+    gx.fillStyle = gx.strokeStyle = "#000"; gx.lineWidth = 6; gx.lineCap = "butt";
     for (let i = 1; i <= steps; i++) {
-      const p = { x: from.x + dxm * i / steps, y: from.y + dym * i / steps };
-      angle = lerpAngle(angle, target, 0.25);
+      const p = { x: from.x + mx * i / steps, y: from.y + my * i / steps };
+      angle = lerpA(angle, target, 0.25);
       const [a1, a2] = ends(prev, prevA), [b1, b2] = ends(p, angle);
       gx.beginPath(); gx.moveTo(a1.x, a1.y); gx.lineTo(a2.x, a2.y); gx.lineTo(b2.x, b2.y); gx.lineTo(b1.x, b1.y); gx.closePath(); gx.fill();
-      // overdraw the blade line so anti-aliased quad seams don't leave hairlines
-      gx.lineWidth = 7; gx.lineCap = "butt"; gx.strokeStyle = "#000";
       gx.beginPath(); gx.moveTo(b1.x, b1.y); gx.lineTo(b2.x, b2.y); gx.stroke();
       prev = p; prevA = angle;
     }
     gx.globalCompositeOperation = "source-over";
-    // dirty water collects at the blade's ends and runs down
-    const [e1, e2] = ends(to, angle);
-    if (!reduceMotion) for (const e of [e1, e2]) if (Math.random() < Math.min(0.5, dist / 40)) {
-      dropsList.push({ x: e.x, y: e.y, vy: 0.4 + Math.random() * 0.8, r: 1.8 + Math.random() * 2.2, life: 1, trail: [] });
+    if (!reduceMotion) for (const e of ends(to, angle)) if (Math.random() < Math.min(0.45, dist / 40)) {
+      drops.push({ x: e.x, y: e.y, vy: 0.4 + Math.random() * 0.8, r: 1.8 + Math.random() * 2, life: 1, trail: [] });
     }
     moveTool(to);
-    if (!dripRaf) dripRaf = requestAnimationFrame(tickDrips);
+    if (!raf) raf = requestAnimationFrame(tick);
     const now = performance.now();
-    if (now - lastCheck > 180) { lastCheck = now; measure(); }
+    if (now - lastCheck > 160) { lastCheck = now; measure(); }
   }
 
-  function tickDrips() {
+  function tick() {
     dx.clearRect(0, 0, W, H);
-    // water sheen trailing the blade
-    if (drag && drag.last) {
+    if (drag && drag.last && !clean) {
       const [e1, e2] = ends(drag.last, angle);
       dx.strokeStyle = "rgba(255,255,255,0.55)"; dx.lineWidth = 3; dx.lineCap = "round";
       dx.beginPath(); dx.moveTo(e1.x, e1.y); dx.lineTo(e2.x, e2.y); dx.stroke();
     }
-    dropsList = dropsList.filter((d) => d.life > 0 && d.y < H + 10);
-    for (const d of dropsList) {
-      d.vy = Math.min(d.vy + 0.08, 3.2); d.y += d.vy; d.x += Math.sin(d.y / 9) * 0.25; d.life -= 0.009;
-      d.trail.push({ x: d.x, y: d.y }); if (d.trail.length > 26) d.trail.shift();
-      dx.strokeStyle = `rgba(150,190,215,${0.35 * d.life})`; dx.lineWidth = d.r * 0.9; dx.lineCap = "round";
-      dx.beginPath(); d.trail.forEach((p, i) => i ? dx.lineTo(p.x, p.y) : dx.moveTo(p.x, p.y)); dx.stroke();
-      dx.fillStyle = `rgba(210,232,245,${0.85 * d.life})`;
+    drops = drops.filter((d) => d.life > 0 && d.y < H + 10);
+    for (const d of drops) {
+      d.vy = Math.min(d.vy + 0.08, 3); d.y += d.vy; d.x += Math.sin(d.y / 9) * 0.25; d.life -= 0.01;
+      d.trail.push({ x: d.x, y: d.y }); if (d.trail.length > 24) d.trail.shift();
+      dx.strokeStyle = `rgba(120,110,94,${0.4 * d.life})`; dx.lineWidth = d.r * 0.9; dx.lineCap = "round";
+      dx.beginPath(); d.trail.forEach((p, i) => (i ? dx.lineTo(p.x, p.y) : dx.moveTo(p.x, p.y))); dx.stroke();
+      dx.fillStyle = `rgba(230,236,240,${0.85 * d.life})`;
       dx.beginPath(); dx.ellipse(d.x, d.y, d.r, d.r * 1.25, 0, 0, 7); dx.fill();
-      dx.fillStyle = `rgba(255,255,255,${0.9 * d.life})`;
-      dx.beginPath(); dx.arc(d.x - d.r * .35, d.y - d.r * .4, d.r * .35, 0, 7); dx.fill();
     }
-    dripRaf = dropsList.length || drag ? requestAnimationFrame(tickDrips) : 0;
-    if (!dripRaf) dx.clearRect(0, 0, W, H);
+    raf = drops.length || (drag && !clean) ? requestAnimationFrame(tick) : 0;
+    if (!raf) dx.clearRect(0, 0, W, H);
   }
 
   function measure() {
-    sx.clearRect(0, 0, 60, 40);
-    sx.drawImage(grime, 0, 0, 60, 40);
-    const d = sx.getImageData(0, 0, 60, 40).data;
+    if (clean || !W) return;
+    sx.clearRect(0, 0, SW, SH); sx.drawImage(grime, 0, 0, SW, SH);
+    const d = sx.getImageData(0, 0, SW, SH).data;
     let sum = 0; for (let i = 3; i < d.length; i += 4) sum += d[i];
-    cleared = 1 - sum / (255 * 60 * 40);
+    cleared = Math.max(0, 1 - sum / (255 * FILM * SW * SH));
     updateMeter();
-    if (cleared > 0.62) finish();
+    if (cleared >= GOAL) finish();
   }
   function updateMeter() {
-    const pct = clean ? 100 : Math.round(Math.min(cleared / 0.62, 1) * 100);
+    if (clean) return;
+    const pct = Math.round(Math.min(cleared / GOAL, 1) * 100);
     bar.style.width = pct + "%";
-    if (!clean && pct > 0) status.textContent = pct < 40 ? `${pct}% clean. Keep going.` : `${pct}% clean. Almost there…`;
+    if (pct > 0) status.textContent = `${pct}% clean. ${pct < 50 ? "Keep going." : "Almost there."}`;
   }
   function finish() {
     if (clean) return;
     clean = true; drag = null;
-    win.classList.add("is-clean");
-    win.classList.remove("is-wiping", "is-hover");
+    pane.classList.add("is-clean"); pane.classList.remove("is-wiping", "is-hover");
     bar.style.width = "100%";
-    status.textContent = "Spotless. That's how we leave every window.";
-    autoBtn.hidden = true;
+    status.textContent = "Spotless. That's how every window looks when we leave.";
+    autoBtn.hidden = true; bookBtn.hidden = false;
   }
 
   const pos = (e) => { const r = glass.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  function moveTool(p) {
-    tool.style.transform = `translate(${p.x - tool.offsetWidth / 2}px, ${p.y - tool.offsetWidth * 0.12}px) rotate(${angle}rad)`;
-  }
+  function moveTool(p) { tool.style.transform = `translate(${p.x - tool.offsetWidth / 2}px, ${p.y - tool.offsetHeight * 0.217}px) rotate(${angle}rad)`; }
   grime.addEventListener("pointerdown", (e) => {
     if (clean) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     grime.setPointerCapture(e.pointerId);
     const p = pos(e); drag = { last: p };
-    win.classList.add("is-wiping", "is-hover");
-    moveTool(p);
+    pane.classList.add("is-wiping", "is-hover"); moveTool(p);
+    if (!raf) raf = requestAnimationFrame(tick);
   });
   grime.addEventListener("pointermove", (e) => {
     if (clean) return;
     const p = pos(e);
-    if (e.pointerType === "mouse") win.classList.add("is-hover");
+    if (e.pointerType === "mouse") pane.classList.add("is-hover");
     if (drag) { wipe(drag.last, p); if (drag) drag.last = p; } else moveTool(p);
   });
-  const end = (e) => { if (drag) { drag = null; measure(); } if (e && e.pointerType !== "mouse") win.classList.remove("is-hover"); };
+  const end = (e) => { if (drag) { drag = null; measure(); } if (e.pointerType !== "mouse") pane.classList.remove("is-hover"); };
   grime.addEventListener("pointerup", end);
-  grime.addEventListener("pointercancel", () => { drag = null; win.classList.remove("is-hover"); measure(); });
-  if (matchMedia("(pointer: coarse)").matches) $(".window__hint span", win).textContent = "Swipe across to clean";
-  grime.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") win.classList.remove("is-hover"); });
+  grime.addEventListener("pointercancel", end);
+  grime.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) pane.classList.remove("is-hover"); });
+  if (matchMedia("(pointer: coarse)").matches) $("#sq-hint span").textContent = "Swipe across to clean";
 
-  // "Clean it for me": the same squeegee, driven in an S pattern
-  function autoClean() {
+  autoBtn.addEventListener("click", () => {
     if (clean) return;
     if (reduceMotion) { finish(); return; }
     autoBtn.disabled = true;
-    win.classList.add("is-wiping", "is-hover");
-    const rows = Math.max(3, Math.ceil(H / (bladeHalf() * 1.7)));
-    const pts = [];
-    for (let r = 0; r < rows; r++) {
-      const y = (r + 0.5) * H / rows, ltr = r % 2 === 0;
-      pts.push({ x: ltr ? -20 : W + 20, y }, { x: ltr ? W + 20 : -20, y });
-    }
+    pane.classList.add("is-wiping", "is-hover");
+    // an S pattern, top to bottom, the way a pro works a pane
+    const rows = Math.max(3, Math.ceil(H / (half() * 1.7))), pts = [];
+    for (let r = 0; r < rows; r++) { const y = (r + 0.5) * H / rows, ltr = r % 2 === 0; pts.push({ x: ltr ? -20 : W + 20, y }, { x: ltr ? W + 20 : -20, y }); }
     let i = 0, t = 0, last = pts[0];
-    drag = { last };
-    const seg = () => {
-      if (clean || i >= pts.length - 1) { finish(); return; }
+    drag = { last }; angle = Math.PI / 2;
+    const step = () => {
+      if (clean) return;
+      if (i >= pts.length - 1) { finish(); return; }
       const a = pts[i], b = pts[i + 1];
-      t = Math.min(1, t + (i % 2 === 0 ? 0.045 : 0.2));
+      t = Math.min(1, t + (i % 2 === 0 ? 0.05 : 0.25));
       const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
       wipe(last, p); last = p; if (drag) drag.last = p;
       if (t >= 1) { i++; t = 0; }
-      requestAnimationFrame(seg);
+      requestAnimationFrame(step);
     };
-    angle = Math.PI / 2;
-    seg();
-  }
-  autoBtn.addEventListener("click", autoClean);
-  // keyboard users who tab into the window get it clean instantly
-  win.addEventListener("focusin", () => { if (!clean) finish(); });
+    step();
+  });
 
   paintGrime();
-  // the window's size settles after fonts load and on rotation: repaint the dirt to match,
-  // otherwise the canvas stretches and wipes land away from the finger
-  const syncSize = () => {
-    if (clean) return;
-    if (Math.abs(glass.clientWidth - W) > 1 || Math.abs(glass.clientHeight - H) > 1) paintGrime();
-  };
-  new ResizeObserver(syncSize).observe(glass);
-  if (document.fonts) document.fonts.ready.then(syncSize);
+  const sync = () => { if (!clean && (Math.abs(glass.clientWidth - W) > 1 || Math.abs(glass.clientHeight - H) > 1)) paintGrime(); };
+  if ("ResizeObserver" in window) new ResizeObserver(sync).observe(glass); else addEventListener("resize", sync);
+  if (document.fonts) document.fonts.ready.then(sync);
+  if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => { overPane = en.isIntersecting; onScroll(); }).observe(pane);
 
-  /* Lights: place bulbs along the runs, themes, switch ───────── */
-  const lightsSec = $("#lights"), svg = $("#house-svg"), bulbsG = $("#bulbs");
-  const NS = "http://www.w3.org/2000/svg";
-  const themes = {
-    warm: ["#FFC56E"],
-    multi: ["#FF5A5A", "#4DD17A", "#FFC54D", "#4DA3FF", "#FF8AD8"],
-    purple: ["#9B6BFF", "#F4F0FF"],
-    crimson: ["#FF2A3A", "#2F7BFF"],
-  };
-  const bulbs = [];
-  $$(".run", svg).forEach((path) => {
-    const len = path.getTotalLength(), gap = path.classList.contains("run--ground") ? 50 : 24;
-    for (let d = 0; d <= len; d += gap) {
-      const p = path.getPointAtLength(d);
-      const base = document.createElementNS(NS, "rect");
-      base.setAttribute("x", p.x - 2.5); base.setAttribute("y", p.y - 1); base.setAttribute("width", 5); base.setAttribute("height", 5); base.setAttribute("class", "bulb-base");
-      const b = document.createElementNS(NS, "ellipse");
-      b.setAttribute("cx", p.x); b.setAttribute("cy", p.y + 8); b.setAttribute("rx", 4.2); b.setAttribute("ry", 5.8);
-      b.setAttribute("class", "bulb" + (Math.random() < 0.35 ? " tw" : ""));
-      b.style.setProperty("--tw", `${-Math.random() * 2.6}s`);
-      bulbsG.append(base, b); bulbs.push({ el: b, x: p.x });
-    }
-  });
-  // switch on left to right
-  const minX = Math.min(...bulbs.map((b) => b.x)), maxX = Math.max(...bulbs.map((b) => b.x));
-  bulbs.forEach((b) => b.el.style.setProperty("--delay", `${((b.x - minX) / (maxX - minX)) * 1.4}s`));
-  const applyTheme = (name) => {
-    const cols = themes[name];
-    bulbs.forEach((b, i) => b.el.style.setProperty("--c", cols[i % cols.length]));
-    svg.style.setProperty("--wash", cols[0]);
-  };
-  applyTheme("warm");
-  $$('input[name="look"]').forEach((r) => r.addEventListener("change", () => {
-    applyTheme(r.value);
-    if (!lightsSec.classList.contains("is-lit")) setLights(true);
-  }));
-  const sw = $("#lights-switch");
-  function setLights(on) {
-    lightsSec.classList.toggle("is-lit", on);
-    lightsSec.classList.toggle("is-off", !on);
-    sw.setAttribute("aria-pressed", String(on));
-    sw.lastChild.textContent = on ? " Lights on" : " Lights off";
-  }
-  sw.addEventListener("click", () => setLights(sw.getAttribute("aria-pressed") !== "true"));
-  setLights(false);
-  new IntersectionObserver((entries, obs) => entries.forEach((en) => {
-    if (en.isIntersecting) { setLights(true); obs.disconnect(); }
-  }), { threshold: 0.35 }).observe(svg);
-
-  /* Quote form → prefilled text message ──────────────────────── */
-  const form = $("#quote-form"), err = $("#form-error"), done = $("#form-done");
+  /* Estimate form: opens a prefilled text message */
+  const form = $("#form"), err = $("#form-err"), done = $("#form-done");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    const f = { name: $("#f-name"), phone: $("#f-phone"), address: $("#f-addr"), message: $("#f-msg") };
-    const name = f.name.value.trim(), phone = f.phone.value.trim();
-    f.name.setAttribute("aria-invalid", String(!name));
-    f.phone.setAttribute("aria-invalid", String(phone.replace(/\D/g, "").length < 7));
-    if (!name || phone.replace(/\D/g, "").length < 7) {
-      err.textContent = !name ? "Please add your name." : "Please add a phone number we can text back.";
-      (!name ? f.name : f.phone).focus();
-      return;
+    const f = { name: $("#f-name"), phone: $("#f-phone"), addr: $("#f-addr"), msg: $("#f-msg") };
+    const name = f.name.value.trim(), phone = f.phone.value.trim(), okPhone = phone.replace(/\D/g, "").length >= 10;
+    f.name.setAttribute("aria-invalid", String(!name)); f.phone.setAttribute("aria-invalid", String(!okPhone));
+    if (!name || !okPhone) {
+      err.textContent = !name ? "Please add your name." : "Please add a 10-digit phone number we can text back.";
+      (!name ? f.name : f.phone).focus(); return;
     }
     err.textContent = "";
-    const services = $$('input[name="service"]:checked', form).map((c) => c.value).join(", ") || "Not specified";
-    const lines = [
-      `Hi Clean Track! Quote request from ${name}.`,
-      `Phone: ${phone}`,
-      f.address.value.trim() && `Address: ${f.address.value.trim()}`,
-      `Service: ${services}`,
-      f.message.value.trim() && `Notes: ${f.message.value.trim()}`,
-    ].filter(Boolean).join("\n");
-    location.href = `sms:+17857276435?&body=${encodeURIComponent(lines)}`;
+    const svc = $$('input[name="svc"]:checked', form).map((c) => c.value).join(", ") || "Not sure yet";
+    const body = [`Hi Clean Track! Estimate request from ${name}.`, `Phone: ${phone}`, f.addr.value.trim() && `Address: ${f.addr.value.trim()}`, `Need: ${svc}`, f.msg.value.trim() && `Details: ${f.msg.value.trim()}`].filter(Boolean).join("\n");
     done.hidden = false; done.focus();
+    location.href = `sms:+17857276435?&body=${encodeURIComponent(body)}`;
   });
 
   $("#year").textContent = new Date().getFullYear();

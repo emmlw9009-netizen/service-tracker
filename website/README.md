@@ -4,15 +4,18 @@ A static site: `index.html`, `styles.css`, `main.js` and `assets/`. No build ste
 server (`python3 -m http.server` from this folder) or upload the folder to any host.
 Design decisions are in [DESIGN.md](DESIGN.md).
 
-## Still to fill in (search the code for `TODO(owner)`)
+## Media
 | What | Where |
 | --- | --- |
-| Real hero footage | Replace `assets/hero.mp4`, `assets/hero.webm` and `assets/hero-poster.jpg` (same names). Landscape, 10–20 s, no audio, under ~8 MB. The current film is a rendered placeholder made by `tools/render-hero.mjs`. |
-| The 4 Google reviews | `index.html`, Reviews section: replace the two dashed placeholder cards with the real text and names. |
-| Towns served | `index.html`, quote section: `[your city]`. |
-| Exact services | `index.html`, Services: confirm the window checklist and holiday vs. permanent lighting. |
-| Logo | The mark in the nav and footer is a stand-in. |
+| Hero video | `assets/hero.mp4`, `assets/hero.webm`, `assets/hero-poster.jpg`. Currently licensed stock footage (Mixkit and Coverr, free for commercial use, no credit required). Replace with the drone footage under the same names: landscape, 10–20 s, no audio, under ~8 MB. |
+| Photos | `assets/photos/`, all from the business's Instagram (@cleantrackservicesks), resized to 1600 px with location data removed. |
+| Squeegee window | `assets/photos/window-field-view.jpg` is the photo under the dirty glass. Any portrait window photo works. |
 
-## How the quote form works
+## To confirm with the owner
+- Main phone: the site uses (785) 727-6435 (Google). Instagram also lists (785) 760-3639, shown as the holiday lights line.
+- Storm windows "from $29.99" comes from an Instagram post. Remove it if the price has changed.
+- The Google rating (5.0, 4 reviews) is typed in by hand. Update it as reviews come in.
+
+## How the estimate form works
 There is no server. Submitting opens the visitor's messages app with a prefilled text to (785) 727-6435.
 To receive requests by email instead, point the form at a form service (Formspree, Netlify Forms, etc.).
