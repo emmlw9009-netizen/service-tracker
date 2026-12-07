@@ -52,9 +52,14 @@
   let drag = null, angle = 0, dropsList = [], dripRaf = 0;
 
   function paintGrime() {
-    const r = glass.getBoundingClientRect();
+    // keep whatever has been wiped so far, scaled to the new size
+    let prev = null;
+    if (grime.width && cleared > 0) {
+      prev = document.createElement("canvas"); prev.width = grime.width; prev.height = grime.height;
+      prev.getContext("2d").drawImage(grime, 0, 0);
+    }
     dpr = Math.min(devicePixelRatio || 1, 2);
-    W = r.width; H = r.height;
+    W = glass.clientWidth; H = glass.clientHeight;
     for (const c of [grime, drips]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     gx.setTransform(dpr, 0, 0, dpr, 0, 0); dx.setTransform(dpr, 0, 0, dpr, 0, 0);
     gx.globalCompositeOperation = "source-over";
@@ -90,8 +95,14 @@
     gx.beginPath(); gx.arc(fx, fy, fr, 0, 7); gx.stroke();
     gx.beginPath(); gx.arc(fx, fy + fr * 0.1, fr * 0.55, 0.2 * Math.PI, 0.8 * Math.PI); gx.stroke();
     gx.beginPath(); gx.arc(fx - fr * 0.35, fy - fr * 0.3, 2, 0, 7); gx.arc(fx + fr * 0.35, fy - fr * 0.3, 2, 0, 7); gx.stroke();
+    if (prev) {
+      gx.globalCompositeOperation = "destination-in";
+      gx.setTransform(1, 0, 0, 1, 0, 0);
+      gx.drawImage(prev, 0, 0, grime.width, grime.height);
+      gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    } else { cleared = 0; }
     gx.globalCompositeOperation = "source-over";
-    cleared = 0; updateMeter();
+    updateMeter();
   }
 
   const bladeHalf = () => (W < 640 ? Math.max(48, W * 0.16) : Math.min(90, W * 0.075));
@@ -198,9 +209,10 @@
     if (e.pointerType === "mouse") win.classList.add("is-hover");
     if (drag) { wipe(drag.last, p); if (drag) drag.last = p; } else moveTool(p);
   });
-  const end = () => { if (drag) { drag = null; measure(); } };
+  const end = (e) => { if (drag) { drag = null; measure(); } if (e && e.pointerType !== "mouse") win.classList.remove("is-hover"); };
   grime.addEventListener("pointerup", end);
-  grime.addEventListener("pointercancel", end);
+  grime.addEventListener("pointercancel", () => { drag = null; win.classList.remove("is-hover"); measure(); });
+  if (matchMedia("(pointer: coarse)").matches) $(".window__hint span", win).textContent = "Swipe across to clean";
   grime.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") win.classList.remove("is-hover"); });
 
   // "Clean it for me": the same squeegee, driven in an S pattern
@@ -234,12 +246,14 @@
   win.addEventListener("focusin", () => { if (!clean) finish(); });
 
   paintGrime();
-  let lastW = W;
-  new ResizeObserver(() => {
+  // the window's size settles after fonts load and on rotation: repaint the dirt to match,
+  // otherwise the canvas stretches and wipes land away from the finger
+  const syncSize = () => {
     if (clean) return;
-    const w = glass.getBoundingClientRect().width;
-    if (Math.abs(w - lastW) > 2) { lastW = w; paintGrime(); }
-  }).observe(glass);
+    if (Math.abs(glass.clientWidth - W) > 1 || Math.abs(glass.clientHeight - H) > 1) paintGrime();
+  };
+  new ResizeObserver(syncSize).observe(glass);
+  if (document.fonts) document.fonts.ready.then(syncSize);
 
   /* Lights: place bulbs along the runs, themes, switch ───────── */
   const lightsSec = $("#lights"), svg = $("#house-svg"), bulbsG = $("#bulbs");
