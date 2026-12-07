@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-07T00:07:53.807Z",
+        "reason": "Claude: full-bleed section backgrounds; content is inset by .wrap (20-48px gutters), verified in screenshots"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-07T00:08:03.371Z",
+        "reason": "Claude: remaining glows are the literal string-light bulbs and the 'Bright by night' headline, the site's lights motif per DESIGN.md"
+      }
+    ]
+  }
+}
