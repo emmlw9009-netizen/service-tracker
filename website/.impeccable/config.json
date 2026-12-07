@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-07T00:08:03.371Z",
         "reason": "Claude: remaining glows are the literal string-light bulbs and the 'Bright by night' headline, the site's lights motif per DESIGN.md"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-07T17:12:46.342Z",
+        "reason": "Claude: Inter is the documented body face in DESIGN.md, paired with Archivo Expanded for display"
       }
     ]
   }
