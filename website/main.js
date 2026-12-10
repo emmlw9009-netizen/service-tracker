@@ -3,37 +3,97 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Nav and mobile call bar */
+  /* Nav, and the mobile estimate bar */
   const nav = $("#nav"), toggle = $("#nav-toggle"), links = $("#nav-links"), callbar = $(".callbar");
-  let overPane = false;
+  const inView = new Set();
   const onScroll = () => {
-    nav.classList.toggle("is-solid", scrollY > 40);
-    callbar.classList.toggle("is-shown", scrollY > innerHeight * 0.7 && !overPane);
+    nav.classList.toggle("is-solid", scrollY > 8);
+    callbar.classList.toggle("is-shown", scrollY > innerHeight * 0.8 && !inView.size);
   };
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   const setMenu = (open) => { toggle.setAttribute("aria-expanded", String(open)); nav.classList.toggle("is-open", open); };
   toggle.addEventListener("click", () => setMenu(toggle.getAttribute("aria-expanded") !== "true"));
   links.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("is-open")) { setMenu(false); toggle.focus(); } });
-
-  /* Hero video */
-  const video = $("#hero-video"), pauseBtn = $("#hero-pause"), pauseLabel = $("#hero-pause-label");
-  const setPaused = (p) => {
-    if (p) video.pause(); else video.play().catch(() => {});
-    pauseBtn.setAttribute("aria-pressed", String(p));
-    pauseLabel.textContent = p ? "Play background video" : "Pause background video";
-  };
-  if (reduceMotion) { video.removeAttribute("autoplay"); setPaused(true); }
-  pauseBtn.addEventListener("click", () => setPaused(!video.paused));
-
-  /* Scroll reveal */
   if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
-      if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); }
-    }), { rootMargin: "0px 0px -8% 0px" });
-    $$(".sec__head, .bento > *, .sq__copy, .pane, .how figure, .lights__copy, .lights__pair, .work li, .area > *, .est__grid > *")
-      .forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) inView.add(en.target); else inView.delete(en.target); });
+      onScroll();
+    });
+    [$("#pane"), $("#estimate")].forEach((el) => io.observe(el));
   }
+
+  /* Hero story: tap right for next, left for back, like Instagram */
+  const story = $("#story"), slides = $$(".story__slide", story), cap = $("#story-cap"), bars = $(".story__bars", story);
+  const pauseBtn = $("#story-pause"), pauseLabel = $("#story-pause-label");
+  const DUR = 5000;
+  let cur = 0, paused = reduceMotion, hidden = false;
+  bars.innerHTML = slides.map(() => "<span><i></i></span>").join("");
+  const segs = [...bars.children];
+  function show(n) {
+    const pv = $("video", slides[cur]); if (pv) pv.pause();
+    cur = (n + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle("is-on", i === cur));
+    segs.forEach((s, i) => { s.classList.toggle("is-done", i < cur); s.classList.toggle("is-on", false); });
+    const v = $("video", slides[cur]);
+    let dur = DUR;
+    if (v) { v.currentTime = 0; if (v.duration) dur = v.duration * 1000; if (!paused && !hidden) v.play().catch(() => {}); }
+    story.style.setProperty("--dur", dur + "ms");
+    void segs[cur].offsetWidth; // restart the fill animation
+    segs[cur].classList.add("is-on");
+    cap.textContent = slides[cur].dataset.caption || "";
+    const upcoming = $("img", slides[(cur + 1) % slides.length]); if (upcoming) upcoming.loading = "eager";
+  }
+  function setPaused(p) {
+    paused = p;
+    story.classList.toggle("is-paused", p || hidden);
+    pauseBtn.setAttribute("aria-pressed", String(p));
+    pauseLabel.textContent = p ? "Play slideshow" : "Pause slideshow";
+    const v = $("video", slides[cur]);
+    if (v) { if (p || hidden) v.pause(); else v.play().catch(() => {}); }
+  }
+  segs.forEach((s) => s.firstChild.addEventListener("animationend", () => { if (s.classList.contains("is-on")) show(cur + 1); }));
+  $("#story-next").addEventListener("click", () => show(cur + 1));
+  $("#story-prev").addEventListener("click", () => show(cur - 1));
+  pauseBtn.addEventListener("click", () => setPaused(!paused));
+  story.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); }
+  });
+  // press and hold to pause, like a story
+  let holdTimer = 0, held = false;
+  story.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".story__pause")) return;
+    holdTimer = setTimeout(() => { held = true; story.classList.add("is-paused"); }, 300);
+  });
+  const release = () => {
+    clearTimeout(holdTimer);
+    if (held) setTimeout(() => { held = false; story.classList.toggle("is-paused", paused || hidden); }, 0);
+  };
+  ["pointerup", "pointercancel", "pointerleave"].forEach((t) => story.addEventListener(t, release));
+  story.addEventListener("click", (e) => { if (held) { e.stopPropagation(); e.preventDefault(); } }, true);
+  if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => { hidden = !en.isIntersecting; setPaused(paused); }).observe(story);
+  document.addEventListener("visibilitychange", () => { hidden = document.hidden; setPaused(paused); });
+  show(0); setPaused(paused);
+
+  /* Service tabs */
+  const tabs = $$('[role="tab"]');
+  function selectTab(t, focus) {
+    tabs.forEach((x) => {
+      const on = x === t;
+      x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1;
+      $("#" + x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => selectTab(t));
+    t.addEventListener("keydown", (e) => {
+      const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (k === undefined) return;
+      e.preventDefault(); selectTab(tabs[(k + tabs.length) % tabs.length], true);
+    });
+  });
 
   /* Squeegee reveal */
   const pane = $("#pane"), glass = $("#glass"), grime = $("#grime"), drips = $("#drips"), tool = $("#tool");
@@ -220,25 +280,74 @@
   const sync = () => { if (!clean && (Math.abs(glass.clientWidth - W) > 1 || Math.abs(glass.clientHeight - H) > 1)) paintGrime(); };
   if ("ResizeObserver" in window) new ResizeObserver(sync).observe(glass); else addEventListener("resize", sync);
   if (document.fonts) document.fonts.ready.then(sync);
-  if ("IntersectionObserver" in window) new IntersectionObserver(([en]) => { overPane = en.isIntersecting; onScroll(); }).observe(pane);
 
-  /* Estimate form: opens a prefilled text message */
-  const form = $("#form"), err = $("#form-err"), done = $("#form-done");
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const f = { name: $("#f-name"), phone: $("#f-phone"), addr: $("#f-addr"), msg: $("#f-msg") };
-    const name = f.name.value.trim(), phone = f.phone.value.trim(), okPhone = phone.replace(/\D/g, "").length >= 10;
-    f.name.setAttribute("aria-invalid", String(!name)); f.phone.setAttribute("aria-invalid", String(!okPhone));
-    if (!name || !okPhone) {
-      err.textContent = !name ? "Please add your name." : "Please add a 10-digit phone number we can text back.";
-      (!name ? f.name : f.phone).focus(); return;
+
+  /* Estimate: three click-through steps, then a prefilled text message */
+  const wiz = $("#wiz"), steps = [1, 2, 3].map((n) => $("#step-" + n));
+  const count = $("#wiz-count"), wbar = $("#wiz-bar"), err = $("#wiz-err"), back = $("#wiz-back"), next = $("#wiz-next");
+  const note = $("#wiz-note"), done = $("#wiz-done"), navRow = $("#wiz-nav"), top = $(".wiz__top", wiz);
+  let step = 0;
+  const picked = () => $$('input[name="svc"]:checked', wiz).map((c) => c.value);
+  const radio = (n) => { const r = $(`input[name="${n}"]:checked`, wiz); return r ? r.value : ""; };
+  function go(n, focus = true) {
+    step = n; err.textContent = "";
+    steps.forEach((s, i) => (s.hidden = i !== n));
+    if (n === 1) $$(".q[data-for]", wiz).forEach((q) => { q.hidden = !q.dataset.for.split(",").some((v) => picked().includes(v)); });
+    count.textContent = `Step ${n + 1} of 3`;
+    wbar.style.width = `${((n + 1) / 3) * 100}%`;
+    back.hidden = n === 0;
+    next.firstChild.textContent = n === 2 ? "Text my request" : "Next";
+    note.hidden = n !== 2;
+    if (focus) {
+      $("legend", steps[n]).focus({ preventScroll: true });
+      const r = wiz.getBoundingClientRect();
+      if (r.top < 70 || r.top > innerHeight * 0.4) wiz.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
     }
+  }
+  back.addEventListener("click", () => go(step - 1));
+  wiz.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (step === 0) {
+      if (!picked().length) { err.textContent = "Pick at least one service to keep going."; return; }
+      go(1); return;
+    }
+    if (step === 1) { go(2); return; }
+    const name = $("#f-name"), phone = $("#f-phone"), addr = $("#f-addr"), msg = $("#f-msg");
+    const okName = !!name.value.trim(), okPhone = phone.value.replace(/\D/g, "").length >= 10;
+    name.setAttribute("aria-invalid", String(!okName)); phone.setAttribute("aria-invalid", String(!okPhone));
+    if (!okName || !okPhone) {
+      err.textContent = !okName ? "Add your name so we know who to text." : "Add a 10-digit phone number we can text your price to.";
+      (!okName ? name : phone).focus(); return;
+    }
+    const home = [radio("size"), radio("count"), radio("lights")].filter(Boolean).join(", ");
+    const body = [
+      `Hi Clean Track! Free estimate request from ${name.value.trim()}.`,
+      `Services: ${picked().join(", ")}`,
+      home && `Home: ${home}`,
+      radio("when") && `Timing: ${radio("when")}`,
+      addr.value.trim() && `Address: ${addr.value.trim()}`,
+      `Phone: ${phone.value.trim()}`,
+      msg.value.trim() && `Notes: ${msg.value.trim()}`,
+    ].filter(Boolean).join("\n");
     err.textContent = "";
-    const svc = $$('input[name="svc"]:checked', form).map((c) => c.value).join(", ") || "Not sure yet";
-    const body = [`Hi Clean Track! Estimate request from ${name}.`, `Phone: ${phone}`, f.addr.value.trim() && `Address: ${f.addr.value.trim()}`, `Need: ${svc}`, f.msg.value.trim() && `Details: ${f.msg.value.trim()}`].filter(Boolean).join("\n");
+    steps.forEach((s) => (s.hidden = true)); navRow.hidden = true; note.hidden = true; top.hidden = true;
     done.hidden = false; done.focus();
     location.href = `sms:+17857276435?&body=${encodeURIComponent(body)}`;
   });
+  $("#wiz-again").addEventListener("click", () => {
+    wiz.reset(); done.hidden = true; navRow.hidden = false; top.hidden = false;
+    $$("[aria-invalid]", wiz).forEach((f) => f.removeAttribute("aria-invalid"));
+    go(0);
+  });
+  // "Price my ..." buttons pick the service and jump straight to step 2
+  $$("[data-start]").forEach((b) => b.addEventListener("click", () => {
+    if (!done.hidden) { wiz.reset(); done.hidden = true; navRow.hidden = false; top.hidden = false; }
+    $$('input[name="svc"]', wiz).forEach((c) => (c.checked = c.value === b.dataset.start));
+    go(1, false);
+    $("#estimate").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    setTimeout(() => $("legend", steps[1]).focus({ preventScroll: true }), reduceMotion ? 0 : 600);
+  }));
+  go(0, false);
 
   $("#year").textContent = new Date().getFullYear();
 })();

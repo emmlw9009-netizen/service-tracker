@@ -1,41 +1,46 @@
 # Clean Track Exterior Cleaning — Design
 
-**Idea:** the work is the design. Real job photos from the crew's Instagram carry every section;
-the interface stays quiet, white and precise, like a freshly cleaned pane. One blue accent
-("pure water") for actions. Night appears only where the lights work lives.
+**Idea:** a local crew, not a corporation. The page is blue and white like clean glass and sky,
+with one warm gold, the color of their holiday lights, reserved for the things you press.
+Real job photos from the crew's Instagram, shown a few at a time, never as a wall of pictures.
 
 ## Color
 | Token | Value | Role |
 | --- | --- | --- |
-| `--ink` | `#0E1114` | Headings, body text on light |
-| `--ink-2` | `#3E4650` | Secondary text on light (9.6:1 on white) |
-| `--muted` | `#5C6672` | Captions, meta (5.9:1 on white) |
-| `--paper` | `#FFFFFF` | Page background |
-| `--mist` | `#F2F4F6` | Alternate section background, inputs |
-| `--line` | `#E1E5EA` | Rules and borders |
-| `--brand` | `#0B5FFF` | **Primary.** Buttons, links, focus. White text on it (5.1:1) |
-| `--brand-deep` | `#0848C4` | Primary hover |
-| `--night` | `#0B0D10` | Lights section, footer |
-| `--on-night` | `#E9EDF1` / `--on-night-2` `#A9B3BD` | Text on night |
-| `--star` | `#F5A524` | Rating stars only |
+| `--blue` | `#1652D9` | Brand. Logo, links, tabs, selected options, progress, the facts band. White text on it 6.5:1 |
+| `--blue-deep` | `#0E3FAF` | Blue hover |
+| `--blue-soft` | `#DCE7FB` | Progress track, text on the blue band |
+| `--navy` | `#0D1B33` | Headings and body text, footer background |
+| `--ink-2` | `#3B4A66` | Secondary text (8.9:1 on white) |
+| `--muted` | `#56637D` | Captions, hints (6.0:1 on white) |
+| `--paper` | `#FFFFFF` | Page |
+| `--tint` | `#F1F5FD` | Alternate sections, inputs, selected tiles |
+| `--line` | `#DAE2F0` | Borders |
+| `--gold` | `#F5B52E` | **Accent, actions only.** Every primary button, the mobile estimate bar, stars, text selection. Navy text on it (9.4:1) |
+| `--gold-deep` | `#E39E0E` | Gold hover |
+
+Rule: gold never appears as text or decoration; if it's gold, you can press it (stars excepted).
 
 ## Typography
-- **Display:** Archivo, width 112–125, weight 800. Headings and the wordmark.
-- **Body:** Inter 400/500/600.
-- Scale: 13 / 15 / 17 (body) / 20 / 28 / clamp(32–52) section titles / clamp(40–76) hero.
-- Line-height 1.6 body, 1.02–1.1 headings. Paragraphs max 62ch. Sentence case everywhere.
+- **Display:** Archivo, width 110, weight 800. Headings and the wordmark.
+- **Body:** Figtree 400–700. Friendly, rounded, readable on phones.
+- Hero clamp(40–70px), section titles clamp(32–50px), body 17px, line-height 1.6.
 
-## Spacing and shape
-4-based scale; section padding `clamp(64px, 9vw, 128px)`; content width 1240px.
-Radius 8 (buttons, inputs), 14 (photos and cards). One shadow: `0 20px 50px -24px rgb(14 17 20 / .35)`.
+## Shape
+Radius 12 (buttons, inputs), 16 (tiles), 20–24 (photos, cards). Pills for tabs and choices.
+One shadow: `0 24px 48px -28px rgb(13 27 51 / .45)`. Content width 1200px.
 
 ## Components
-- **Buttons:** primary (brand fill, white text), outline (current color), ghost on video. 52px tall, 8px radius. Focus: 3px brand ring with 3px offset.
-- **Photo card:** real photo, bottom gradient, title + one line over it. Used for services and work.
-- **Nav:** transparent over the hero, white with ink text after scrolling. Phone number always visible.
-- **Form:** one calm column of 52px inputs on mist fill.
+- **Hero story:** a portrait, Instagram-style story of real jobs. Bars along the top, tap right for next,
+  left for back, press and hold to pause, 5 s a slide with a slow zoom. Stops when off screen; no
+  auto-advance with reduced motion. A `<video>` slide plays through before moving on (drone footage goes here).
+- **Service tabs:** one service at a time: photo, short copy, ticks, and a gold "Price my …" button that
+  opens the estimate at step 2 with that service picked.
+- **Estimate:** three steps (services → home → contact) with a progress bar. Ends in a prefilled text message.
+- **Squeegee window:** canvas grime over a real job photo; wipe to clean.
+- **Mobile estimate bar:** gold, appears after the hero, hides over the squeegee and the estimate.
 
 ## Imagery
-- Photos: the business's own Instagram (`assets/photos/`), resized to 1600px, metadata stripped.
-- Hero video: licensed stock (Mixkit, Coverr; free for commercial use) until the owner's drone footage arrives. Same file names: `assets/hero.mp4`, `hero.webm`, `hero-poster.jpg`.
-- Icons: 1.75px line icons, inline SVG. No emoji, no illustrations.
+- Photos: the business's own Instagram (`assets/photos/`), 1600px, metadata stripped.
+- About 12 photos on the page: 6 in the hero story, 1 per service tab, 1 in the squeegee window.
+- Icons: inline SVG line icons, 2px stroke, blue. No emoji.
