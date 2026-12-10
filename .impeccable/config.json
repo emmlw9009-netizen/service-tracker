@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "website/index.html"
+        ],
+        "createdAt": "2026-12-10T02:33:35.173Z",
+        "reason": "Claude: flagged elements are the photo story (caption inset 20px, bars 14px) and the full-bleed blue facts band (text inset by .wrap and 26px padding); verified in desktop and iPhone screenshots"
+      }
+    ]
+  }
+}
