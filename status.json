@@ -1,0 +1,54 @@
+{
+  "title": "Service status",
+  "checkedAt": "2026-12-12T03:34:35.811Z",
+  "services": [
+    {
+      "id": "github",
+      "name": "GitHub",
+      "url": "https://github.com",
+      "state": "up",
+      "code": 200,
+      "ms": 136
+    },
+    {
+      "id": "docker-hub",
+      "name": "Docker Hub",
+      "url": "https://hub.docker.com",
+      "state": "up",
+      "code": 200,
+      "ms": 87
+    },
+    {
+      "id": "npm",
+      "name": "npm registry",
+      "url": "https://registry.npmjs.org/-/ping",
+      "state": "up",
+      "code": 200,
+      "ms": 110
+    },
+    {
+      "id": "cloudflare",
+      "name": "Cloudflare",
+      "url": "https://www.cloudflare.com/cdn-cgi/trace",
+      "state": "up",
+      "code": 200,
+      "ms": 56
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "url": "https://www.google.com/generate_204",
+      "state": "up",
+      "code": 204,
+      "ms": 47
+    },
+    {
+      "id": "vercel",
+      "name": "Vercel",
+      "url": "https://vercel.com",
+      "state": "up",
+      "code": 200,
+      "ms": 90
+    }
+  ]
+}
